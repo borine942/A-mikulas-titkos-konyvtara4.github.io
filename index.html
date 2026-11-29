@@ -10,7 +10,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      padding: 22px 14px;
+      padding: 16px 14px;
       color: #fff8e9;
       font-family: Georgia, serif;
       background:
@@ -35,9 +35,9 @@
 
     .card {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       position: relative;
-      padding: 30px 22px;
+      padding: 22px 20px;
       border: 1px solid #d5bd83;
       border-radius: 20px;
       background: rgba(8, 24, 39, .92);
@@ -45,45 +45,50 @@
       text-align: center;
     }
 
-    .icon { font-size: 48px; }
-    h1 { color: #f4d58b; font-size: 27px; }
-    h2 { color: #f4d58b; font-size: 22px; }
-    p { line-height: 1.6; font-size: 17px; }
+    .icon { font-size: 40px; line-height: 1.1; }
+    h1 { color: #f4d58b; font-size: 26px; margin: 10px 0; }
+    h2 { color: #f4d58b; font-size: 20px; margin: 8px 0; }
+    p { line-height: 1.5; font-size: 16px; margin: 8px 0; }
 
     .intro {
       font-style: italic;
       color: #f6e8c7;
-      margin: 24px 0;
+      margin: 18px 0;
     }
 
     .question {
-      font-size: 21px;
-      line-height: 1.5;
-      margin: 22px 0;
+      font-size: 18px;
+      line-height: 1.45;
+      margin: 14px 0;
       color: #fff;
       font-weight: bold;
+      white-space: pre-line;
     }
 
     button {
       width: 100%;
       display: block;
-      padding: 15px;
-      margin: 10px 0;
+      padding: 12px 14px;
+      margin: 8px 0;
       border: 1px solid #c8b47f;
       border-radius: 12px;
       background: #203d55;
       color: white;
-      font-size: 18px;
+      font-size: 17px;
       cursor: pointer;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       background: #365b73;
     }
 
     button:disabled {
-      opacity: .5;
+      opacity: .72;
       cursor: not-allowed;
+    }
+
+    #answers button:disabled {
+      opacity: .45;
     }
 
     .main {
@@ -93,11 +98,49 @@
       font-weight: bold;
     }
 
-    .message {
-      min-height: 30px;
-      margin-top: 18px;
+    .nav-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(213, 189, 131, 0.35);
+    }
+
+    .nav-btn {
+      flex: 1;
+      width: auto;
+      margin: 0;
+      padding: 11px 12px;
+      font-size: 15px;
+      font-weight: bold;
+      background: #1b364d;
+      border: 1px solid #d5bd83;
+      color: #fff8e9;
+    }
+
+    .solved-badge {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(244, 213, 139, 0.16);
+      border: 1px solid #d5bd83;
       color: #f4d58b;
-      font-size: 17px;
+      font-size: 13px;
+    }
+
+    .message {
+      min-height: 24px;
+      margin-top: 12px;
+      color: #f4d58b;
+      font-size: 15px;
+    }
+
+    #timer {
+      margin-top: 8px;
+      color: #ffb8b0;
+      font-size: 15px;
+      font-weight: bold;
     }
 
     .letter {
@@ -117,7 +160,7 @@
     }
 
     .hidden { display: none; }
-    .small { font-size: 14px; color: #c3d2dc; }
+    .small { font-size: 13px; color: #c3d2dc; margin: 4px 0; }
   </style>
 </head>
 
@@ -138,11 +181,16 @@
   <section id="game" class="hidden">
     <div class="icon">🔐</div>
     <p class="small" id="progress"></p>
+    <div id="solvedInfo" class="solved-badge hidden">✓ Már megoldott feladat (csak megtekintés)</div>
     <h2 id="questionTitle"></h2>
     <div class="question" id="sequence"></div>
     <div id="answers"></div>
     <div class="message" id="message"></div>
     <div id="timer" class="hidden"></div>
+    <div class="nav-row" id="navRow">
+      <button type="button" id="prevBtn" class="nav-btn" onclick="goPrev()">← Előző feladat</button>
+      <button type="button" id="nextBtn" class="nav-btn" onclick="goNext()">Következő feladat →</button>
+    </div>
   </section>
 
   <section id="finish" class="hidden">
@@ -190,7 +238,8 @@ const questions = [
   }
 ];
 
-let current = 0;
+let current = 0; // A legelső még meg nem oldott feladat indexe
+let viewing = 0; // Az éppen megjelenített feladat indexe
 let lockedUntil = 0;
 try {
   lockedUntil = Number(localStorage.getItem("potionLock") || 0);
@@ -257,7 +306,30 @@ function startGame() {
   getAudioContext();
   document.getElementById("intro").classList.add("hidden");
   document.getElementById("game").classList.remove("hidden");
+  viewing = current;
   showQuestion();
+}
+
+function goPrev() {
+  if (viewing > 0) {
+    viewing--;
+    showQuestion();
+  }
+}
+
+function goNext() {
+  if (viewing < current && viewing < questions.length - 1) {
+    viewing++;
+    showQuestion();
+  }
+}
+
+function updateNavButtons() {
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+
+  prevBtn.disabled = viewing <= 0;
+  nextBtn.disabled = viewing >= current || viewing >= questions.length - 1;
 }
 
 function showQuestion() {
@@ -266,9 +338,18 @@ function showQuestion() {
     return;
   }
 
-  const q = questions[current];
+  const isAlreadySolved = viewing < current;
+  const q = questions[viewing];
+
   document.getElementById("progress").textContent =
-    `Feladat ${current + 1} / ${questions.length}`;
+    `Feladat ${viewing + 1} / ${questions.length}`;
+
+  const solvedBadge = document.getElementById("solvedInfo");
+  if (isAlreadySolved) {
+    solvedBadge.classList.remove("hidden");
+  } else {
+    solvedBadge.classList.add("hidden");
+  }
 
   document.getElementById("questionTitle").textContent = q.title;
   document.getElementById("sequence").textContent = q.sequence;
@@ -279,20 +360,28 @@ function showQuestion() {
 
   q.answers.forEach(answer => {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.textContent = answer;
-    btn.onclick = () => checkAnswer(answer);
+    if (isAlreadySolved) {
+      btn.disabled = true;
+    } else {
+      btn.onclick = () => checkAnswer(answer);
+    }
     area.appendChild(btn);
   });
 
+  updateNavButtons();
   checkLock();
 }
 
 function checkAnswer(answer) {
+  if (viewing < current) return;
   if (Date.now() < lockedUntil) return;
 
   if (answer === questions[current].correct) {
     playSuccessSound();
     current++;
+    viewing = current;
     showQuestion();
   } else {
     playErrorSound();
@@ -301,16 +390,24 @@ function checkAnswer(answer) {
       localStorage.setItem("potionLock", lockedUntil);
     } catch (e) {}
     document.getElementById("message").textContent =
-      "Ez most nem sikerült! A varázspult lezárt 60 másodpercre. 🔒";
+      "Ez most nem sikerült! A varázspult lezárt 60 másodpercre (közben visszanézhettek a korábbi feladatokra). 🔒";
     checkLock();
   }
 }
 
 function checkLock() {
+  const isAlreadySolved = viewing < current;
   const buttons = document.querySelectorAll("#answers button");
   const timer = document.getElementById("timer");
 
   clearInterval(timerInterval);
+  updateNavButtons();
+
+  if (isAlreadySolved) {
+    buttons.forEach(btn => btn.disabled = true);
+    timer.classList.add("hidden");
+    return;
+  }
 
   function update() {
     const remaining = Math.max(0, Math.ceil((lockedUntil - Date.now()) / 1000));
@@ -327,6 +424,7 @@ function checkLock() {
         localStorage.removeItem("potionLock");
       } catch (e) {}
     }
+    updateNavButtons();
   }
 
   update();
@@ -334,6 +432,7 @@ function checkLock() {
 }
 
 function showFinish() {
+  clearInterval(timerInterval);
   document.getElementById("game").classList.add("hidden");
   document.getElementById("finish").classList.remove("hidden");
 }
